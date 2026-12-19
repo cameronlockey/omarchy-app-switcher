@@ -53,12 +53,45 @@ Item {
     return Quickshell.iconPath(icon || "application-x-executable", true)
   }
 
+  // Most recently used windows first, newest at index 0 (addresses without
+  // "0x"). Kept live from Hyprland's active window, so a plain Super+Tab goes
+  // back to the app you came from, like Alt+Tab on Windows and Cmd+Tab on a Mac.
+  property var recentAddresses: []
+
+  function normAddress(address) {
+    var a = String(address || "").toLowerCase()
+    if (a.indexOf("address:") === 0) a = a.slice(8)
+    if (a.indexOf("0x") === 0) a = a.slice(2)
+    return a
+  }
+
+  function noteActive() {
+    var active = null
+    try { active = Hyprland.activeToplevel } catch (e) { active = null }
+    if (!active) return
+    var addr = root.normAddress(active.address || (active.lastIpcObject || {}).address)
+    if (!addr) return
+    var list = root.recentAddresses.filter(function(a) { return a !== addr })
+    list.unshift(addr)
+    if (list.length > 100) list.length = 100
+    root.recentAddresses = list
+  }
+
+  Connections {
+    target: Hyprland
+    function onActiveToplevelChanged() { root.noteActive() }
+  }
+
+  Component.onCompleted: root.noteActive()
+
   function collectApps() {
     var toplevels = []
     try { toplevels = Hyprland.toplevels.values || [] } catch (e) { toplevels = [] }
 
-    var order = []
-    var byId = ({})
+    // Rank every window: by our own recent list first, then by Hyprland's
+    // focusHistoryID (covers windows focused before the shell loaded), then
+    // by the order Hyprland lists them.
+    var windows = []
     for (var i = 0; i < toplevels.length; i++) {
       var top = toplevels[i]
       if (!top) continue
@@ -66,16 +99,35 @@ Item {
       if (ipc.mapped === false || ipc.hidden === true) continue
       var appId = String(ipc["class"] || ipc.initialClass || top.title || "")
       if (!appId) continue
-      if (byId[appId]) continue
-      byId[appId] = true
-      var ws = ipc.workspace || {}
+      var addr = root.normAddress(top.address || ipc.address)
+      var recent = root.recentAddresses.indexOf(addr)
+      var history = Number(ipc.focusHistoryID)
+      windows.push({
+        top: top, ipc: ipc, appId: appId, pos: i,
+        recent: recent < 0 ? 1e9 : recent,
+        history: isNaN(history) || history < 0 ? 1e9 : history
+      })
+    }
+    windows.sort(function(a, b) {
+      return (a.recent - b.recent) || (a.history - b.history) || (a.pos - b.pos)
+    })
+
+    // One icon per app, pointing at that app's most recently used window.
+    var order = []
+    var byId = ({})
+    for (var w = 0; w < windows.length; w++) {
+      var win = windows[w]
+      if (byId[win.appId]) continue
+      byId[win.appId] = true
+      var ws = win.ipc.workspace || {}
+      var title = String(win.ipc.title || win.top.title || "")
       order.push({
-        appId: appId,
-        name: String(ipc.title || top.title || appId),
-        icon: root.iconFor(appId, String(ipc.title || top.title || "")),
-        address: String(top.address || ipc.address || ""),
+        appId: win.appId,
+        name: title || win.appId,
+        icon: root.iconFor(win.appId, title),
+        address: String(win.top.address || win.ipc.address || ""),
         workspace: String(ws.name || ws.id || ""),
-        monitor: ipc.monitor
+        monitor: win.ipc.monitor
       })
     }
 
