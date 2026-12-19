@@ -2,7 +2,7 @@
 
 macOS-style app switcher overlay for [Omarchy](https://omarchy.org/). Super+Tab shows open apps as icons in the center of the screen. Tab cycles, Shift+Tab goes back, Enter / click / releasing Super focuses that app — including if it lives on another workspace or monitor.
 
-One icon per app class (Chrome is one slot even with several windows). Alt+Tab still cycles windows. Super+Ctrl+Tab still jumps to the former workspace.
+Apps are listed most recently used first, so a quick Super+Tab goes back to the app you came from, the way Cmd+Tab and Alt+Tab do. Each icon brings up that app's most recently used window. One icon per app class (Chrome is one slot even with several windows). Alt+Tab still cycles windows. Super+Ctrl+Tab still jumps to the former workspace.
 
 This is a fork of [920four4/omarchy-app-switcher](https://github.com/920four4/omarchy-app-switcher), which wrote the switcher. This version changes how it looks:
 
