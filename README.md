@@ -86,14 +86,13 @@ For Mac-style colorful icons, run `omarchy icons set Original`. Omarchy's defaul
 
 ## Why focus waits until the overlay closes
 
-The overlay takes exclusive keyboard while open, so Hyprland cannot focus another window until the strip is gone. Enter/click remembers the window, closes the overlay, then runs:
+The overlay takes exclusive keyboard while open, so Hyprland cannot focus another window until the strip is gone. Enter/click remembers the window, closes the overlay, then sends Hyprland one Lua function that:
 
-1. focus that monitor
-2. focus that workspace
-3. focus that window by address (`hl.dsp.focus`)
-4. raise it by address (`hl.dsp.window.alter_zorder`), so it also comes forward on a floating workspace, where focus alone leaves it behind the other windows
+1. focuses that window by address (`hl.dsp.focus`), which also switches workspace and monitor
+2. raises it (`hl.dsp.window.alter_zorder`), so it comes forward on a floating workspace too
+3. re-maximizes it instead if it is maximized, because a window that was focused over a maximized one keeps drawing on top until it is
 
-That is why apps on another workspace or screen still get you there.
+It is one function, not several `hyprctl dispatch` calls, because separate calls run as separate processes and can land out of order.
 
 ## Remove
 

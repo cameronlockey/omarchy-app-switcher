@@ -127,22 +127,25 @@ Item {
     if (addr.indexOf("address:") === 0) addr = addr.slice(8)
     if (addr && addr.indexOf("0x") !== 0 && addr.indexOf("0X") !== 0)
       addr = "0x" + addr
-    var mon = root.monitorName(monitor)
-    if (mon)
-      root.dispatchLua("hl.dsp.focus({ monitor = \"" + mon + "\" })")
-    if (workspace)
-      root.dispatchLua("hl.dsp.focus({ workspace = \"" + String(workspace) + "\" })")
-    if (addr)
-      root.dispatchLua("hl.dsp.focus({ window = \"address:" + addr + "\" })")
-    else if (appId)
-      root.dispatchLua("hl.dsp.focus({ window = \"class:" + String(appId).replace(/"/g, "") + "\" })")
-    // Floating workspaces: focus alone leaves the window behind the others.
-    // Raise it by address: each dispatch runs as its own hyprctl process, so
-    // a plain bring_to_top() can land before the focus and raise the old window.
-    if (addr)
-      root.dispatchLua("hl.dsp.window.alter_zorder({ mode = \"top\", window = \"address:" + addr + "\" })")
-    else
-      root.dispatchLua("hl.dsp.window.bring_to_top()")
+    var target = addr ? "address:" + addr
+      : (appId ? "class:" + String(appId).replace(/"/g, "") : "")
+    if (!target) return
+    // One Lua function, sent once, so the steps run in order inside Hyprland.
+    // Separate hyprctl calls race each other: a raise could land before the
+    // focus and lift the window you were leaving. Focusing by address also
+    // switches workspace and monitor. On a floating workspace focus alone does
+    // not raise, so raise it; a maximized target is re-maximized, because a
+    // window opened over it keeps drawing on top until it is.
+    var lua = "function() "
+      + "local t = \"" + target + "\"; "
+      + "hl.dispatch(hl.dsp.focus({ window = t })); "
+      + "local w = hl.get_active_window(); "
+      + "if w and (w.fullscreen or 0) == 1 then "
+      + "hl.dispatch(hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"unset\", window = w })); "
+      + "hl.dispatch(hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"set\", window = w })); "
+      + "else hl.dispatch(hl.dsp.window.alter_zorder({ mode = \"top\", window = t })) end "
+      + "end"
+    Util.execDetached("hyprctl dispatch " + Util.shellQuote(lua))
   }
 
   function rememberSelection() {
