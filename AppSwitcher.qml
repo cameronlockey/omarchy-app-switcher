@@ -136,6 +136,8 @@ Item {
       root.dispatchLua("hl.dsp.focus({ window = \"address:" + addr + "\" })")
     else if (appId)
       root.dispatchLua("hl.dsp.focus({ window = \"class:" + String(appId).replace(/"/g, "") + "\" })")
+    // Floating workspaces: focus alone leaves the window behind the others.
+    root.dispatchLua("hl.dsp.window.bring_to_top()")
   }
 
   function rememberSelection() {
