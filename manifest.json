@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "920four.app-switcher",
   "name": "App Switcher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "920four",
   "license": "MIT",
-  "description": "macOS-style Super+Tab app switcher: icons at the top, Tab cycles, Enter or Super-up focuses the app even on another workspace or monitor",
+  "description": "macOS-style Super+Tab app switcher: icons in a light glass panel at the center, Tab cycles, Enter or Super-up focuses the app even on another workspace or monitor",
   "kinds": [
     "overlay"
   ],

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -22,7 +23,6 @@ Item {
   readonly property int iconSize: Style.space(56)
   readonly property int cellSize: Style.space(76)
   readonly property int pad: Style.space(18)
-  readonly property int topRest: Style.gapsOut + Style.space(10)
 
   function parsePayload(raw) {
     try { return JSON.parse(raw || "{}") } catch (e) { return ({}) }
@@ -33,7 +33,7 @@ Item {
     var id = String(appId || "").toLowerCase()
     var wantTitle = String(title || "").toLowerCase()
     var entries = DesktopEntries.applications.values || []
-    var icon = appId || "application-x-executable"
+    var icon = id === "org.omarchy.agent" ? "omarchy-agent" : (appId || "application-x-executable")
 
     for (var i = 0; i < entries.length; i++) {
       var entry = entries[i]
@@ -277,12 +277,17 @@ Item {
     BorderSurface {
       id: card
       width: Math.min(panel.width - Style.gapsOut * 2, Math.max(Style.space(160), appRow.width + root.pad * 2))
-      height: root.cellSize + root.pad * 2 + Style.space(28)
+      height: root.cellSize + root.pad * 2
       radius: Style.cornerRadius + Style.space(10)
-      color: Color.menu.background
-      borderSpec: Border.surfaceSpec("menu", "border", Color.menu.border, Math.max(1, Style.space(2)))
+      // Light grey glass, with an edge that is bright at the top and fades down.
+      color: Qt.rgba(0.85, 0.85, 0.87, 0.65)
+      borderSpec: ({
+        color: Qt.rgba(1, 1, 1, 0.9),
+        widths: Border.flat("white", Math.max(1, Style.space(1.5))).widths,
+        gradient: { colors: [Qt.rgba(1, 1, 1, 0.95), Qt.rgba(1, 1, 1, 0.15)], angle: 90, enabled: true }
+      })
       anchors.horizontalCenter: parent.horizontalCenter
-      y: root.topRest
+      anchors.verticalCenter: parent.verticalCenter
 
       MouseArea {
         anchors.fill: parent
@@ -291,9 +296,7 @@ Item {
 
       Row {
         id: appRow
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: card.contentTopInset + root.pad
+        anchors.centerIn: parent
         spacing: Style.space(6)
 
         Repeater {
@@ -313,7 +316,7 @@ Item {
               width: root.iconSize + Style.space(12)
               height: root.iconSize + Style.space(12)
               radius: Style.cornerRadius
-              color: cell.selected ? Color.menu.selectedBackground : "transparent"
+              color: cell.selected ? Qt.rgba(0, 0, 0, 0.22) : "transparent"
 
               Image {
                 anchors.centerIn: parent
@@ -322,6 +325,14 @@ Item {
                 source: cell.icon
                 fillMode: Image.PreserveAspectFit
                 smooth: true
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                  shadowEnabled: true
+                  shadowColor: "black"
+                  shadowOpacity: 0.7
+                  shadowBlur: 0.7
+                  shadowVerticalOffset: Style.space(4)
+                }
               }
             }
 
@@ -331,7 +342,7 @@ Item {
               width: Style.space(22)
               height: Style.space(3)
               radius: height / 2
-              color: Color.menu.selectedText
+              color: Qt.rgba(0, 0, 0, 0.6)
               opacity: cell.selected ? 1 : 0
             }
 
